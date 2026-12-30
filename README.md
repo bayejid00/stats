@@ -85,6 +85,9 @@ Stats tries to be efficient as it's possible. But reading some data periodically
 ### Fan control
 Fan control is in legacy mode. It does not receive any updates or fixes. It's not dropped from the app just because in the old Macs it works pretty acceptable. I'm open to accepting fixed or improvements (via PR) for this feature in case someone would like to help with that. But have no option and time to provide support for this feature.
 
+#### Gentle fan boost
+Sensors settings have a **Gentle fan boost** switch. When it's on, fans left on Automatic stay under macOS control until the chosen sensor (Hottest CPU by default) reaches the start temperature (70 °C by default). From there Stats runs the fan a little faster than macOS was: one step (10% of the fan's range by default) at the start temperature and one more step for every further 5 °C. When the sensor cools 5 °C below the start temperature, the fan goes back to Automatic. Fans set to Manual, off or full speed are left alone, and boosted fans go back to Automatic when the switch is turned off, the sensor can't be read, the fan helper isn't connected, the Mac sleeps or Stats quits.
+
 ### Sensors show incorrect CPU/GPU core count
 CPU/GPU sensors are simply thermal zones (sensors) on the CPU/GPU. They have no relation to the number of cores or specific cores.
 For example, a CPU is typically divided into two clusters: efficiency and performance. Each cluster contains multiple temperature sensors, and Stats simply displays these sensors. However, "CPU Efficient Core 1" does not represent the temperature of a single efficient core—it only indicates one of the temperature sensors within the efficiency core cluster.

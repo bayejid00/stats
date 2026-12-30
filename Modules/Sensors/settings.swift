@@ -30,6 +30,7 @@ internal class Settings: NSStackView, Settings_v {
     private let title: String
     private var list: [Sensor_p] = []
     private var sensorsPrefs: PreferencesSection?
+    private var fanBoostPrefs: PreferencesSection?
     private var selectedSensor: String = "Average System Total"
     
     public init(_ module: ModuleType) {
@@ -71,6 +72,8 @@ internal class Settings: NSStackView, Settings_v {
                 state: self.fansSyncState
             ))
         ]))
+        
+        self.addArrangedSubview(self.fanBoostSection())
         
         var sensorsRows: [PreferencesRow] = [
             PreferencesRow(localizedString("Show unknown sensors"), component: self.switchView(
@@ -193,6 +196,61 @@ internal class Settings: NSStackView, Settings_v {
     @objc private func toggleFansSync(_ sender: NSControl) {
         self.fansSyncState = controlState(sender)
         Store.shared.set(key: "\(self.title)_fansSync", value: self.fansSyncState)
+    }
+    private func fanBoostSection() -> PreferencesSection {
+        let state = Store.shared.bool(key: FanBoost.stateKey, defaultValue: false)
+        let sensor = Store.shared.string(key: FanBoost.sensorKey, defaultValue: FanBoost.defaultSensor)
+        let start = Store.shared.int(key: FanBoost.startKey, defaultValue: FanBoost.defaultStart)
+        let step = Store.shared.int(key: FanBoost.stepKey, defaultValue: FanBoost.defaultStep)
+        
+        let section = PreferencesSection([
+            PreferencesRow(localizedString("Gentle fan boost"), component: self.switchView(
+                action: #selector(self.toggleFanBoost),
+                state: state
+            )),
+            PreferencesRow(localizedString("Boost sensor"), id: "fan_boost_sensor", component: self.selectView(
+                action: #selector(self.changeFanBoostSensor),
+                items: FanBoostSensors,
+                selected: sensor
+            )),
+            PreferencesRow(localizedString("Start boost at"), id: "fan_boost_start", component: self.selectView(
+                action: #selector(self.changeFanBoostStart),
+                items: FanBoostStartTemperatures,
+                selected: "\(start)"
+            )),
+            PreferencesRow(localizedString("Boost step"), id: "fan_boost_step", component: self.selectView(
+                action: #selector(self.changeFanBoostStep),
+                items: FanBoostSteps,
+                selected: "\(step)"
+            ))
+        ])
+        self.fanBoostPrefs = section
+        self.setFanBoostRowsVisibility(state)
+        return section
+    }
+    private func setFanBoostRowsVisibility(_ state: Bool) {
+        ["fan_boost_sensor", "fan_boost_start", "fan_boost_step"].forEach { id in
+            if let row = self.fanBoostPrefs?.findRow(id) {
+                self.fanBoostPrefs?.setRowVisibility(row, newState: state)
+            }
+        }
+    }
+    @objc private func toggleFanBoost(_ sender: NSControl) {
+        let state = controlState(sender)
+        Store.shared.set(key: FanBoost.stateKey, value: state)
+        self.setFanBoostRowsVisibility(state)
+    }
+    @objc private func changeFanBoostSensor(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        Store.shared.set(key: FanBoost.sensorKey, value: key)
+    }
+    @objc private func changeFanBoostStart(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let value = Int(key) else { return }
+        Store.shared.set(key: FanBoost.startKey, value: value)
+    }
+    @objc private func changeFanBoostStep(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let value = Int(key) else { return }
+        Store.shared.set(key: FanBoost.stepKey, value: value)
     }
     @objc private func toggleuUnknownSensors(_ sender: NSControl) {
         self.unknownSensorsState = controlState(sender)
